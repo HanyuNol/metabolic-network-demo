@@ -15,3 +15,8 @@ not redistribute the course-derived content.
 
 On phones the layout switches automatically: the map goes full-screen, the detail
 card becomes a bottom sheet, and Overview reflows the 13 pathway blocks into a portrait two-column graph with larger labels, keeping every inter-pathway flow line. Tap a line to see its hub metabolite in a bottom toast. Drag with one finger to pan; pinch with two to zoom.
+
+Four visual themes are built in: **Atlas** (paper atlas), **Blueprint**
+(technical grid), **Bauhaus** (poster), and **Botanical** (parchment).
+Quiz answers include courseware page references; the full workbench is
+local-only and is not part of this public demo.
