@@ -20,3 +20,7 @@ Four visual themes are built in: **Atlas** (paper atlas), **Blueprint**
 (technical grid), **Bauhaus** (poster), and **Botanical** (parchment).
 Quiz answers include courseware page references; the full workbench is
 local-only and is not part of this public demo.
+
+**Compact mode** is on by default: enzymes are small dots, hover to reveal
+the enzyme name/EC, click for the detail card. Maps fit their actual content
+instead of the full canvas.
