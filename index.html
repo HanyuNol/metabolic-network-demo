@@ -1240,24 +1240,62 @@ function chainColor(n) {
 
 const DEFAULT_COLOR_MODE = { overview: "pathway", glycolysis: "ec", regulation: "none", fas: "ec" };
 
+/* 节点内显示用的标准缩写；完整名称在 hover title 和详情卡里。 */
+const NODE_ABBR = {
+  "Oxaloacetate": "OAA",
+  "α-Ketoglutarate": "α-KG",
+  "Succinyl-CoA": "SucCoA",
+  "Carbamoyl phosphate": "CP",
+  "Argininosuccinate": "Arg-Succ",
+  "Acetyl-CoA": "AcCoA",
+  "Malonyl-CoA": "MalCoA",
+  "Malonyl-ACP": "Mal-ACP",
+  "3-Oxoacyl-ACP": "3-Oxo-ACP",
+  "3-Hydroxyacyl-ACP": "3-OH-ACP",
+  "trans-Enoyl-ACP": "trans-Δ2-ACP",
+  "Acyl-ACP (n+2)": "Acyl-ACP",
+  "Glucose 6-phosphate": "G-6-P",
+  "Fructose 6-phosphate": "F-6-P",
+  "Fructose 1,6-bisphosphate": "F-1,6-BP",
+  "Glyceraldehyde 3-phosphate": "G-3-P",
+  "Dihydroxyacetone phosphate": "DHAP",
+  "1,3-Bisphosphoglycerate": "1,3-BPG",
+  "3-Phosphoglycerate": "3-PG",
+  "2-Phosphoglycerate": "2-PG",
+  "Phosphoenolpyruvate": "PEP",
+  "6-Phosphoglucono-1,5-lactone": "6-PG-lactone",
+  "6-Phosphogluconate": "6-PG",
+  "Ribulose 5-phosphate": "Ru-5-P",
+  "Ribose 5-phosphate": "R-5-P",
+  "Xylulose 5-phosphate": "Xu-5-P",
+  "Sedoheptulose 7-phosphate": "S-7-P",
+  "Erythrose 4-phosphate": "E-4-P",
+  "Phosphoribosyl pyrophosphate": "PRPP",
+  "5-Phosphoribosylamine": "5-PRA"
+};
+
 /* 生化课件工作台：和成品放在同一个课程目录里，用相对路径打开。
  * 工作台是课程内容，不放进公开 demo；GitHub Pages 上自动隐藏入口。 */
 const WORKBENCH_REL = "../../课件（中文）/_工作台/生化课件工作台.html";
 let WB_REFS = {};
 function workbenchAllowed() {
   const host = (location.hostname || "");
-  if (/\.github\.io$/i.test(host)) return false;
+  if (/\.github\.io$/i.test(host)) return true;      // 公开文字版
   if (/^https?:$/.test(location.protocol) &&
       !/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(host)) return false;
   return true;
 }
+function workbenchBase() {
+  if (/\.github\.io$/i.test(location.hostname || "")) return "workbench.html";
+  return WORKBENCH_REL;
+}
 function workbenchURL(query) {
   if (!query || !String(query).trim() || !workbenchAllowed()) return null;
-  return WORKBENCH_REL + "#q=" + encodeURIComponent(String(query).trim());
+  return workbenchBase() + "#q=" + encodeURIComponent(String(query).trim());
 }
 function workbenchPageURL(p) {
   if (!p || !workbenchAllowed()) return null;
-  return WORKBENCH_REL + "#ch=" + encodeURIComponent(p.ch) +
+  return workbenchBase() + "#ch=" + encodeURIComponent(p.ch) +
     "&tier=" + encodeURIComponent(p.tier) + "&id=" + encodeURIComponent(p.id);
 }
 function workbenchLinkHTML(query, label) {
@@ -2144,7 +2182,7 @@ function render(viewId) {
 
   // 酶框之间也会互相压（长名字挤在一起）。只动显示位置，不动数据。
   const ENZ_DY = new Map();
-  if (VIEW.style === "kegg") {
+  if (VIEW.style === "kegg" && !VIEW.handDrawn) {
     const boxes = [];
     ordered.filter(function (e) { return e.shape === "enzyme"; })
       .sort(function (a, b) { return a.y - b.y || a.x - b.x; })
@@ -2167,7 +2205,7 @@ function render(viewId) {
   // KEGG 图里同一行的化合物挨得很近，全名又长，标签会横向压在一起。
   // 先算一遍占位：撞了就上下错开几像素（只动文字，不动节点本身）。
   const LBL_DY = new Map();
-  if (VIEW.style === "kegg") {
+  if (VIEW.style === "kegg" && !VIEW.handDrawn) {
     const rightCut = VIEW.box[2] * 0.62;
     const placed = [];
     const nodes = ordered
@@ -2216,6 +2254,33 @@ function render(viewId) {
       e.def.label + (e.def.ec ? " · " + e.def.ec : "")));
   }
 
+  function nodeFace(e) {
+    const fs = 10.5;
+    const maxW = 68;
+    const raw = String(NODE_ABBR[e.def.label] || e.def.label || "").trim();
+    const chunks = [];
+    raw.split(/\s+/).forEach(function (word) {
+      if (!word) return;
+      if (txtW(word, fs) <= maxW) { chunks.push(word); return; }
+      // 长单词：优先在连字符后断开
+      const parts = word.split(/(?<=-)/);
+      parts.forEach(function (p) { if (p) chunks.push(p); });
+    });
+    const lines = [];
+    let cur = "";
+    chunks.forEach(function (p) {
+      const next = cur ? cur + (/^-/.test(p) ? "" : " ") + p : p;
+      if (cur && txtW(next, fs) > maxW) { lines.push(cur); cur = p; }
+      else cur = next;
+    });
+    if (cur) lines.push(cur);
+    if (lines.length > 3) {
+      lines.length = 3;
+      lines[2] = lines[2].replace(/\s+$/, "") + "…";
+    }
+    return { lines: lines.length ? lines : [raw], r: 38, fs: fs };
+  }
+
   for (const e of ordered) {
     // 内联模式下，纯效应物不再当节点画（它们变成酶旁边的一行小字）
     if (inlineReg && e.shape === "pill") continue;
@@ -2228,7 +2293,7 @@ function render(viewId) {
     }
     e.el = g;
 
-    const kegg = VIEW.style === "kegg";
+    const kegg = VIEW.style === "kegg" && !VIEW.handDrawn;
     const col = colorFor(e);
 
     if (kegg && (e.shape === "node" || e.shape === "enzyme")) {
@@ -2269,15 +2334,24 @@ function render(viewId) {
       }
     } else if (e.shape === "node") {
       const capAbove = (VIEW.capAbove || []).includes(e.id);
-      if (e.def.hub) g.appendChild(mk("circle", { class: "halo", cx: e.x, cy: e.y, r: 42 }));
+      const face = nodeFace(e);
+      g.appendChild(mk("title", {}, e.def.label + (e.def.cn ? " · " + e.def.cn : "")));
+      if (e.def.hub) g.appendChild(mk("circle", { class: "halo", cx: e.x, cy: e.y, r: face.r + 10 }));
       g.appendChild(mk("circle", {
-        class: "body", cx: e.x, cy: e.y, r: 32,
+        class: "body", cx: e.x, cy: e.y, r: face.r,
         style: col ? ("stroke:" + col + ";stroke-width:2") : ""
       }));
-      g.appendChild(mk("text", { class: "ab", x: e.x, y: e.y }, e.def.label));
+      const label = mk("text", { class: "ab", x: e.x, y: e.y });
+      face.lines.forEach(function (line, i) {
+        label.appendChild(mk("tspan", {
+          x: e.x, y: e.y + (i - (face.lines.length - 1) / 2) * (face.fs + 2)
+        }, line));
+      });
+      g.appendChild(label);
       if (showCn && e.def.cn && e.def.cn !== e.def.label) {
-        g.appendChild(mk("text", { class: "cap", x: e.x, y: e.y + (capAbove ? -47 : 47) }, e.def.cn));
+        g.appendChild(mk("text", { class: "cap", x: e.x, y: e.y + (capAbove ? -face.r - 15 : face.r + 15) }, e.def.cn));
       }
+      e.r = face.r;
     } else if (e.shape === "pill") {
       const t = e.def.label;
       const w = txtW(t, 10.5) + 20;
@@ -2513,7 +2587,7 @@ function contentVb() {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   RESOLVED.entities.forEach(function (e) {
     if (!isFinite(e.x) || !isFinite(e.y)) return;
-    let r = e.shape === "node" ? 34 : e.shape === "enzyme" ? 8 : e.shape === "pathway" ? 95 : 14;
+    let r = e.shape === "node" ? 38 : e.shape === "enzyme" ? 8 : e.shape === "pathway" ? 95 : 14;
     x0 = Math.min(x0, e.x - r); x1 = Math.max(x1, e.x + r);
     y0 = Math.min(y0, e.y - r); y1 = Math.max(y1, e.y + r);
   });
