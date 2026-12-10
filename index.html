@@ -311,6 +311,32 @@
   svg.quiz g.ent.revealed .pilltx,
   svg.quiz g.ent.revealed .cap { opacity:1 }
 
+  /* 紧凑模式：酶变成一个点；名字悬停显示，点击打开详情 */
+  .enzdot,.enzhit,.enzhover{display:none}
+  svg.compact:not([data-view="overview"]) .enzdot,
+  svg.compact:not([data-view="overview"]) .enzhit{display:block}
+  svg.compact:not([data-view="overview"]) .enzdot{fill:var(--accent);stroke:var(--panel);stroke-width:1.5}
+  svg.compact:not([data-view="overview"]) .enzdot.rate{stroke:var(--sig);stroke-width:2.4}
+  svg.compact:not([data-view="overview"]) .ent.enzyme:hover .enzdot{r:6.5}
+  svg.compact:not([data-view="overview"]) .ent.enzyme.state-on .enzdot{fill:var(--act)!important;stroke:var(--act)!important}
+  svg.compact:not([data-view="overview"]) .ent.enzyme.state-off .enzdot{fill:var(--inh)!important;stroke:var(--inh)!important}
+  svg.compact:not([data-view="overview"]) .ent.enzyme:hover .enzhover{display:block}
+  .enzhover{fill:var(--txt);font-size:12.5px;text-anchor:middle;dominant-baseline:central;
+    paint-order:stroke;stroke:var(--bg);stroke-width:3.5px;stroke-linejoin:round;pointer-events:none}
+  .enzhit{fill:transparent;pointer-events:all}
+  svg.compact:not([data-view="overview"]) .enzbg,
+  svg.compact:not([data-view="overview"]) .enztx,
+  svg.compact:not([data-view="overview"]) .enzklbl,
+  svg.compact:not([data-view="overview"]) .kbox,
+  svg.compact:not([data-view="overview"]) .inlreg,
+  svg.compact:not([data-view="overview"]) .coftx,
+  svg.compact:not([data-view="overview"]) .via,
+  svg.compact:not([data-view="overview"]) .via-bg,
+  svg.compact:not([data-view="overview"]) .bypass-tx,
+  svg.compact:not([data-view="overview"]) .bypass-bg,
+  svg.compact:not([data-view="overview"]) .port-bg,
+  svg.compact:not([data-view="overview"]) .port-tx{display:none}
+  #btnCompact.on{background:var(--accent-soft);border-color:var(--accent);color:var(--txt)}
   #quizWrap{position:absolute;inset:8px;overflow:auto;display:none;padding:24px 18px 40px;z-index:30}
   .qz-card{max-width:780px;margin:3vh auto 0;background:#0e1626;border:1px solid #2f4d7d;border-radius:16px;
     padding:22px 24px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
@@ -876,6 +902,7 @@
     <button data-kind="flow" class="on">Hubs</button>
     <button data-kind="port" class="on">Ports</button>
     <button data-kind="cofactor" class="on">Cofactors</button>
+    <button id="btnCompact" class="on" title="Enzymes as dots; hover or click to reveal">Compact</button>
     <button id="btnQuiz">Quiz</button>
     <button id="btnCn">中文注</button>
   </div>
@@ -1269,6 +1296,17 @@ function entityWbQuery(label) {
 }
 let colorMode = "ec";
 let userColorMode = null;
+let compactMode = true;   // 默认紧凑：酶是点，名字悬停/点击显示
+try {
+  const cv = localStorage.getItem("mn.compact");
+  if (cv !== null) compactMode = cv === "1";
+} catch (e) {}
+function applyCompactMode() {
+  const map = $("#map");
+  if (map) map.classList.toggle("compact", compactMode);
+  const b = $("#btnCompact");
+  if (b) b.classList.toggle("on", compactMode);
+}
 
 function ecClassOf(d) {
   if (d.ecClass) return String(d.ecClass);
@@ -1498,6 +1536,27 @@ const MOBILE_OVERVIEW_LAYOUT = {
   aa:      [100, 460], oxphos: [300, 460],
   urea:    [100, 560], nt:     [300, 560],
   photo:   [200, 660]
+};
+
+/* FAS 原图是 1600×555 的横向长链，紧凑模式把它折成 4×2 的环，
+ * 否则整个窗口只能塞下一条 0.7 倍宽的线，字会小到不可读。 */
+const COMPACT_FAS_BOX = [0, 0, 600, 700];
+const COMPACT_FAS_LAYOUT = {
+  fs_acetyl_coa: [150, 90],
+  fs_malonyl_coa: [450, 90],
+  fs_malonyl_acp: [450, 270],
+  fs_3_oxoacyl_acp: [150, 270],
+  fs_3_hydroxyacyl_acp: [150, 450],
+  fs_trans_enoyl_acp: [450, 450],
+  fs_acyl_acp_n_2_: [450, 630],
+  fs_palmitate: [150, 630],
+  fs_eacetyl_coa_carboxylase_a: [300, 90],
+  fs_emalonyl_coa_acp_transacy: [450, 180],
+  fs_e3_ketoacyl_acp_synthase: [300, 270],
+  fs_e3_ketoacyl_acp_reductase: [150, 360],
+  fs_e3_hydroxyacyl_acp_dehydr: [300, 450],
+  fs_eenoyl_acp_reductase: [450, 540],
+  fs_ethioesterase: [300, 630]
 };
 
 function viewPresence(viewId) {
@@ -1758,6 +1817,9 @@ function render(viewId) {
   if (VIEW.id === "overview" && isMobileView()) {
     VIEW = Object.assign({}, VIEW, { box: MOBILE_OVERVIEW_BOX, layout: MOBILE_OVERVIEW_LAYOUT });
   }
+  if (VIEW.id === "fas" && compactMode) {
+    VIEW = Object.assign({}, VIEW, { box: COMPACT_FAS_BOX, layout: COMPACT_FAS_LAYOUT });
+  }
 
   // 当前上下文下这条通路存不存在？不存在就直接给说明，不画空图
   const pres = viewPresence(viewId);
@@ -1796,6 +1858,7 @@ function render(viewId) {
   const svg = $("#map");
   const [bx, by, bw, bh] = VIEW.box;
   baseVB = { x: bx, y: by, w: bw, h: bh };
+  applyCompactMode();
   vb = initialVb();
   applyVb();
 
@@ -1861,6 +1924,9 @@ function render(viewId) {
 
   // 手机总览：枢纽标签常显，但不能压在通路块上。
   // 沿曲线找第一个空位（避开 13 个块和已经放下的标签）。
+  if (compactMode) {
+    RESOLVED.entities.forEach(function (e) { if (e.shape === "enzyme") e.r = 8; });
+  }
   const ovLabelMode = VIEW.id === "overview" && isMobileView();
   const ovRects = [], ovLabelBoxes = [];
   if (ovLabelMode) {
@@ -2133,6 +2199,23 @@ function render(viewId) {
     }
   }
 
+  function addEnzymeDot(g, e, y, col) {
+    const regs = (regsByEnzyme[e.id] || []).map(function (L) {
+      const src = L.from ? (RESOLVED.byId.get(L.from) || DATA.entities[L.from]) : null;
+      return (L.effect === "inhibit" ? "⊖ " : "⊕ ") +
+        (L.effectorName || (src && (src.def ? src.def.label : src.label)) || "");
+    });
+    g.appendChild(mk("title", {}, e.def.label + (e.def.ec ? " · EC " + e.def.ec : "") +
+      (regs.length ? " · " + regs.join(" / ") : "")));
+    g.appendChild(mk("circle", { class: "enzhit", cx: e.x, cy: y, r: 14 }));
+    g.appendChild(mk("circle", {
+      class: "enzdot" + (e.def.rate ? " rate" : ""), cx: e.x, cy: y, r: 4.5,
+      style: col ? ("fill:" + col + ";stroke:" + col) : ""
+    }));
+    g.appendChild(mk("text", { class: "enzhover", x: e.x, y: y - 11 },
+      e.def.label + (e.def.ec ? " · " + e.def.ec : "")));
+  }
+
   for (const e of ordered) {
     // 内联模式下，纯效应物不再当节点画（它们变成酶旁边的一行小字）
     if (inlineReg && e.shape === "pill") continue;
@@ -2180,8 +2263,9 @@ function render(viewId) {
           x: e.x - w / 2, y: ey - 7, width: w, height: 14, rx: 3,
           style: col ? ("fill:" + col + ";fill-opacity:0.22;stroke:" + col) : ""
         }));
-        g.appendChild(mk("text", { class: "klbl", x: e.x, y: ey + 3.4, "text-anchor": "middle" }, e.def.label));
-        e.r = w / 2;
+        g.appendChild(mk("text", { class: "klbl enzklbl", x: e.x, y: ey + 3.4, "text-anchor": "middle" }, e.def.label));
+        if (compactMode) addEnzymeDot(g, e, ey, col);
+        e.r = compactMode ? 8 : w / 2;
       }
     } else if (e.shape === "node") {
       const capAbove = (VIEW.capAbove || []).includes(e.id);
@@ -2207,6 +2291,7 @@ function render(viewId) {
         style: col ? ("stroke:" + col + ";stroke-width:1.8") : ""
       }));
       g.appendChild(mk("text", { class: "enztx", x: e.x, y: e.y }, e.def.label));
+      if (compactMode) addEnzymeDot(g, e, e.y, col);
     } else if (e.shape === "pathway") {
       // 宽度按名字算：英文名比中文长得多，写死 132 会溢出
       const w = pathBoxW(e);
@@ -2419,15 +2504,38 @@ function mobileVb() {
   return { x: cx - side / 2, y: cy - side / 2, w: side, h: side };
 }
 
+function isHandDrawnView() {
+  return !!(VIEW && (VIEW.handDrawn || ["overview", "global", "glycolysis", "tca", "urea",
+    "oxphos", "fasq", "box", "ppp", "glyco", "purn", "porph"].indexOf(VIEW.id) >= 0));
+}
+function contentVb() {
+  if (!RESOLVED || !RESOLVED.entities || !RESOLVED.entities.length) return null;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  RESOLVED.entities.forEach(function (e) {
+    if (!isFinite(e.x) || !isFinite(e.y)) return;
+    let r = e.shape === "node" ? 34 : e.shape === "enzyme" ? 8 : e.shape === "pathway" ? 95 : 14;
+    x0 = Math.min(x0, e.x - r); x1 = Math.max(x1, e.x + r);
+    y0 = Math.min(y0, e.y - r); y1 = Math.max(y1, e.y + r);
+  });
+  if (!isFinite(x0)) return null;
+  const pad = 48;
+  let x = x0 - pad, y = y0 - pad, w = x1 - x0 + pad * 2, h = y1 - y0 + pad * 2;
+  if (w < 480) { x -= (480 - w) / 2; w = 480; }
+  if (h < 400) { y -= (400 - h) / 2; h = 400; }
+  return { x: x, y: y, w: w, h: h };
+}
 function initialVb() {
   if (isMobileView()) {
     mobileFit = false;
     if (VIEW && VIEW.id === "overview") return { ...baseVB };
     return mobileVb();
   }
+  if (compactMode && isHandDrawnView()) {
+    const c = contentVb();
+    if (c) return c;
+  }
   // 手绘图是为「一屏看完」设计的，放大反而切边（标记写在数据里，新画的图自动生效）
-  if (VIEW && (VIEW.handDrawn || ["overview", "global", "glycolysis", "tca", "urea",
-      "oxphos", "fasq", "box", "ppp", "glyco", "purn", "porph"].indexOf(VIEW.id) >= 0)) {
+  if (isHandDrawnView()) {
     return { ...baseVB };
   }
   if (baseVB.w <= 1400) return { ...baseVB };
@@ -2486,6 +2594,10 @@ function resetZoom() {
     vb = mobileFit ? { ...baseVB } : mobileVb();
     applyVb();
     return;
+  }
+  if (compactMode && isHandDrawnView()) {
+    const c = contentVb();
+    if (c) { vb = c; applyVb(); return; }
   }
   vb = { ...baseVB };
   applyVb();
@@ -3450,6 +3562,15 @@ function answerQuiz(idx) {
   next.style.display = "inline-block";
   next.textContent = (QUIZ.i === QUIZ.list.length - 1) ? "See score" : "Next";
 }
+const btnCompact = $("#btnCompact");
+if (btnCompact) btnCompact.onclick = function () {
+  compactMode = !compactMode;
+  try { localStorage.setItem("mn.compact", compactMode ? "1" : "0"); } catch (e) {}
+  applyCompactMode();
+  render(curView);
+  syncViewSelect(curView);
+};
+
 const btnQuiz = $("#btnQuiz");
 if (btnQuiz) btnQuiz.onclick = function () {
   const w = $("#quizWrap");
@@ -4849,6 +4970,7 @@ function cleanExportClone(clone) {
   // 导出永远是整张图，不导出手机上的临时取景/缩放
   clone.setAttribute("viewBox", [baseVB.x, baseVB.y, baseVB.w, baseVB.h].join(" "));
   clone.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  clone.classList.remove("compact");
   // 把当前主题变量写进 SVG 根，导出的 SVG/PNG 才不会退回暗色 fallback
   const cs = getComputedStyle(document.documentElement);
   ["--bg","--panel","--panel2","--line","--line-strong","--txt","--dim","--faint",
