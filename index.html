@@ -318,6 +318,97 @@
   table.mx tbody tr:hover .mx-row{background:#132039}
   .mx-note{color:var(--faint);font-size:11px;margin-top:10px;line-height:1.7}
 
+
+  /* ---------- 手机 / 窄屏：地图全屏 + 底部抽屉 ---------- */
+  #map{touch-action:none}
+  #panelClose,#mobileInfo{display:none}
+  @media (max-width: 900px){
+    header{padding:6px 8px;gap:6px 8px;flex-wrap:wrap;align-items:center}
+    header h1{display:none}
+    #ctxBar{order:2;gap:4px;flex:1 1 auto;flex-wrap:nowrap;min-width:0}
+    #ctxBar .ctxlab{display:none}
+    #ctxBar select{max-width:88px;padding:3px 6px;font-size:11px}
+    .seg.right{order:3;margin-left:0;flex:1 1 100%;gap:4px;min-width:0;max-width:100%}
+    .seg.right .lab{display:none}
+    #viewTabs{flex:1;gap:4px;min-width:0;overflow-x:auto;flex-wrap:nowrap;
+      scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    #viewTabs::-webkit-scrollbar{display:none}
+    #viewTabs button{font-size:11px;padding:4px 8px;flex:none;white-space:nowrap}
+    #viewTabs select{flex:1 1 100px;max-width:none;min-width:90px;font-size:11px}
+    .hdr-search{display:none}
+    .hdr-export{order:2;margin-left:auto;gap:4px}
+    .hdr-export #btnSVG,.hdr-export #btnPNG,.hdr-export #btnHTML{display:none}
+    .hdr-export #btnFit{display:inline-block}
+    main{position:relative}
+    #stage{padding:4px}
+    #map{inset:4px;width:calc(100% - 8px);height:calc(100% - 8px)}
+    aside{position:absolute;left:0;right:0;bottom:0;top:auto;width:auto;max-height:62vh;
+      border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;
+      background:#0d1627;z-index:40;padding:16px 14px 28px;
+      box-shadow:0 -20px 50px rgba(0,0,0,.55);transform:translateY(105%);visibility:hidden;
+      transition:transform .22s ease,visibility .22s}
+    aside.mobile-open{transform:none;visibility:visible}
+    aside:before{content:"";display:block;width:44px;height:4px;border-radius:2px;background:#2a3c5d;margin:-6px auto 12px}
+    #panelClose{display:flex;align-items:center;justify-content:center;position:sticky;top:0;
+      margin-left:auto;z-index:3;width:32px;height:32px;margin-bottom:-2px;
+      border-radius:50%;border:1px solid var(--line);background:#16294a;color:#cfe0ff;font-size:18px;line-height:1}
+    aside.mobile-open.detail #colorPanel{display:none}
+    #stage.nonmap #mobileInfo,#stage.nonmap #panHint,
+    #stage.quiz-open #mobileInfo,#stage.quiz-open #panHint{display:none!important}
+    #mobileInfo{display:block;position:absolute;right:10px;bottom:14px;z-index:60;
+      background:#16294a;border:1px solid #2f4d7d;color:#cfe0ff;border-radius:999px;
+      padding:7px 12px;font-size:11.5px;font-family:inherit;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+    footer{padding:6px 8px;gap:6px;align-items:center}
+    #layerToggles{flex-wrap:wrap;overflow:visible;max-width:100%;row-gap:4px}
+    #layerToggles::-webkit-scrollbar{display:none}
+    #layerToggles .lab{display:none}
+    #layerToggles button{font-size:10.5px;padding:4px 8px}
+    footer > div:last-child{display:none!important}
+    #panHint{font-size:10px;bottom:8px}
+    #ctxAbsent{inset:4px;padding:16px 12px}
+    .ca-card{padding:18px 18px;margin-top:4vh}
+    #compareWrap,#routeWrap,#matrixWrap,#quizWrap{inset:4px;padding:10px 10px 28px}
+    .rt-stories{grid-template-columns:1fr}
+    .rt-pick select{max-width:100%}
+    .rt-step{gap:10px}
+    .mx-scroll{max-height:calc(100vh - 250px)}
+    .qz-card{padding:16px 16px;margin-top:2vh}
+    .qz-q{font-size:14px}
+    .qz-opt{font-size:12.5px;padding:9px 10px}
+    .qz-actions .btn{padding:7px 10px;font-size:12px}
+    .rt-head h2{font-size:17px}
+
+    /* Overview 在手机上改成纵向卡片列表 */
+    #mobileOverview{display:none}
+    #mobileOverview{position:absolute;inset:4px 4px 0;z-index:12;overflow-y:auto;
+      padding:8px 8px 96px;background:#081120;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+    .mo-head{padding:4px 6px 10px;display:flex;flex-direction:column;gap:3px}
+    .mo-head b{font-size:15px;color:#e5eefc;font-weight:600}
+    .mo-head span{font-size:11px;color:#7f90ad;line-height:1.45}
+    .mo-list{display:flex;flex-direction:column;gap:7px}
+    .mo-card{display:flex;align-items:center;gap:10px;width:100%;min-width:0;text-align:left;
+      background:#0e1a2e;border:1px solid #1f3353;border-radius:12px;padding:10px 10px;
+      color:#dbe8ff;font-family:inherit;position:relative}
+    .mo-card:active{background:#14243d}
+    .mo-card.absent{opacity:.45}
+    .mo-dot{width:7px;height:38px;border-radius:4px;background:var(--c);flex:none}
+    .mo-txt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+    .mo-k{font-size:9px;letter-spacing:.10em;color:var(--c);font-weight:600}
+    .mo-t{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mo-s{display:block;max-width:100%;font-size:10.5px;color:#8092b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mo-go{font-size:20px;color:#4f6b96;flex:none;line-height:1}
+    #stage.ov-mobile #panHint{display:none!important}
+    #matrixWrap .mx-sub::after{content:" · swipe sideways for all signals";color:#4f6b96}
+  }
+  @media (min-width:600px) and (max-width:900px){
+    .mo-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}
+  }
+  @media (max-width:360px){
+    #viewTabs button{font-size:10px;padding:3px 5px}
+    #viewTabs select{min-width:58px;font-size:10px;padding:3px 4px}
+    #ctxBar select{max-width:80px;font-size:10.5px}
+    header h1{display:none}
+  }
 </style>
 </head>
 <body>
@@ -329,11 +420,11 @@
     <span class="lab">Views</span>
     <div class="seg" id="viewTabs"></div>
   </div>
-  <div class="seg">
+  <div class="seg hdr-search">
     <input id="searchBox" class="viewsel" placeholder="Search compound / enzyme…" style="width:170px">
     <button id="btnFind">Find</button>
   </div>
-  <div class="seg">
+  <div class="seg hdr-export">
     <button id="btnSVG">SVG</button>
     <button id="btnPNG">PNG</button>
     <button id="btnFit">Fit</button>
@@ -348,6 +439,7 @@
     <div id="compareWrap"></div>
     <div id="quizWrap"></div>
     <div id="panHint">scroll to zoom · drag to pan</div>
+    <button id="mobileInfo" aria-label="Open details">Info</button>
     <svg id="map" viewBox="0 0 960 600" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
       <!-- 样式写在 SVG 内部：导出 SVG / HTML 时会连样式一起带走 -->
       <style>
@@ -522,6 +614,7 @@
     </svg>
   </div>
   <aside id="side">
+    <button id="panelClose" aria-label="Close panel">×</button>
     <div class="card" id="colorPanel">
       <h2>Colour</h2>
       <div class="seg" id="colorModes" style="margin-bottom:10px">
@@ -1297,10 +1390,15 @@ function render(viewId) {
   // 否则它会压住 Compare / Route / Regulation（那几个分支不会走到下面的隐藏逻辑）。
   const exCtx = $("#ctxAbsent");
   if (exCtx) exCtx.style.display = "none";
+  const mo0 = $("#mobileOverview");
+  if (mo0) mo0.style.display = "none";
+  const st0 = $("#stage");
+  if (st0) { st0.classList.remove("ov-mobile"); st0.classList.remove("quiz-open"); }
 
   const mapEl = $("#map"), wrap = $("#matrixWrap"), rtWrap = $("#routeWrap"), cmWrap = $("#compareWrap");
 
   if (viewId === "compare") {
+    if (st0) st0.classList.add("nonmap");
     if (cmWrap) { cmWrap.style.display = "block"; }
     if (mapEl) mapEl.style.display = "none";
     if (wrap) wrap.style.display = "none";
@@ -1317,6 +1415,7 @@ function render(viewId) {
 
   // 这两个不是 SVG 视图，先处理掉，别去解析拓扑
   if (viewId === "route") {
+    if (st0) st0.classList.add("nonmap");
     if (rtWrap) { rtWrap.style.display = "block"; mapEl.style.display = "none"; }
     if (wrap) wrap.style.display = "none";
     renderRoute();
@@ -1328,6 +1427,7 @@ function render(viewId) {
     return;
   }
   if (viewId === "regulation") {
+    if (st0) st0.classList.add("nonmap");
     if (wrap) { wrap.style.display = "block"; mapEl.style.display = "none"; }
     if (rtWrap) rtWrap.style.display = "none";
     wrap.innerHTML = regMatrixHTML(); bindMatrix(wrap);
@@ -1353,6 +1453,7 @@ function render(viewId) {
     if (rtWrap) rtWrap.style.display = "none";
     if (cmWrap) cmWrap.style.display = "none";
     let ex = $("#ctxAbsent");
+    if (st0) st0.classList.add("nonmap");
     if (!ex) { ex = document.createElement("div"); ex.id = "ctxAbsent"; $("#stage").appendChild(ex); }
     ex.style.display = "block";
     ex.innerHTML = '<div class="ca-card"><h2>' + VIEW.title + '</h2>' +
@@ -1782,6 +1883,15 @@ function render(viewId) {
     gE.appendChild(g);
   }
 
+  // 手机上的 Overview：把 13 个通路块排成可滚动的卡片列表，
+  // 比把 1140px 宽的总图硬塞进 390px 屏幕可读得多。
+  if (VIEW.id === "overview" && isMobileView()) {
+    renderMobileOverview();
+    mapEl.style.display = "none";
+    $("#stage").classList.add("ov-mobile");
+    const hint0 = $("#panHint"); if (hint0) hint0.style.display = "none";
+  }
+
   // 等一帧，按真实尺寸重新判一次缩放档位
   requestAnimationFrame(function () { applyVb(); });
 
@@ -1789,6 +1899,47 @@ function render(viewId) {
   renderLegend();
   updateLegend();
   showDetail(null);
+}
+
+/* ------------------------------------------------------------- 手机上可滚动的 Overview 列表 */
+const MOBILE_OV_ORDER = ["glycero", "fas", "box", "ketone", "glycogen", "gly", "tca",
+  "oxphos", "ppp", "aa", "urea", "nt", "photo"];
+
+function renderMobileOverview() {
+  let box = $("#mobileOverview");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "mobileOverview";
+    $("#stage").appendChild(box);
+  }
+  const cards = MOBILE_OV_ORDER.map(function (key) {
+    const d = DATA.entities[key] || {};
+    const vid = OV_BLOCK[key];
+    const v = DATA.views.find(function (x) { return x.id === vid; });
+    const pres = vid ? viewPresence(vid) : { ok: true };
+    const col = PATH_COLORS[key] || "#60a5fa";
+    const sub = v ? (v.subtitle || "") : "";
+    return '<button class="mo-card' + (pres.ok ? "" : " absent") + '" data-view="' + (vid || "") + '"' +
+      ' style="--c:' + col + '">' +
+      '<span class="mo-dot"></span>' +
+      '<span class="mo-txt"><span class="mo-k">' + (d.short || "") + '</span>' +
+      '<span class="mo-t">' + (d.label || key) + '</span>' +
+      '<span class="mo-s">' + (pres.ok ? sub : (pres.why || "Not present in this context")) + '</span></span>' +
+      '<span class="mo-go">›</span></button>';
+  }).join("");
+  box.innerHTML = '<div class="mo-head"><b>13 pathway blocks</b>' +
+    '<span>Tap a block to open its map. Inside a map: drag to pan, pinch to zoom.</span></div>' +
+    '<div class="mo-list">' + cards + '</div>';
+  box.style.display = "block";
+  box.querySelectorAll(".mo-card").forEach(function (b) {
+    b.onclick = function () {
+      const vid = b.getAttribute("data-view");
+      if (!vid) return;
+      userColorMode = null;
+      render(vid);
+      syncViewSelect(vid);
+    };
+  });
 }
 
 /* ------------------------------------------------------------- 路径几何 */
@@ -1860,13 +2011,49 @@ function curveMid(a, b, bend) {
 /* ------------------------------------------------------------- 缩放 / 平移 */
 let vb = { x: 0, y: 0, w: 960, h: 600 };
 let baseVB = { x: 0, y: 0, w: 960, h: 600 };
+let mobileFit = false;   // Fit 在手机上切换「全图 / 聚焦」两种取景
 
 /** 大地图（KEGG 动辄 2500×1900）不要一上来就缩到全图——
  *  按「高度适配」缩完只有 0.29 倍，9px 字变成 2.6px，满屏看不见字。
  *  开局缩到 0.8 倍左右（9px 字约 7px），落在代谢物重心上。 */
 const TARGET_SCALE = 1.05;
 
+/* 手机 / 窄屏：桌面那套「整图塞进 348px 侧栏旁边的剩余宽度」在 390px 宽的手机上
+ * 会把 9px 的字压到 2px。手机上改成「正方形取景 + 内容重心」：
+ * 先保证字能看，再用单指拖动、双指缩放去看全图。 */
+const MOBILE_MQ = window.matchMedia ? window.matchMedia("(max-width: 900px)") : { matches: false };
+function isMobileView() { return MOBILE_MQ.matches; }
+
+function mobileVb() {
+  const b = baseVB;
+  let cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+  const ents = (RESOLVED ? RESOLVED.entities : []).filter(function (e) {
+    return e && isFinite(e.x) && isFinite(e.y);
+  });
+  // 取景框 640–900：再小会切掉半张通路，再大字号又回到看不清
+  const side = Math.round(Math.min(900, Math.max(640, Math.min(b.w, b.h) * 1.05)));
+  // 竖屏下 slice 只露出中间一条（宽度约为 side × 屏宽/屏高），
+  // 所以超宽通路从左边（底物端）开始，而不是从几何中心开始。
+  let visW = side * 0.56;
+  const map0 = $("#map");
+  if (map0) {
+    const rr = map0.getBoundingClientRect();
+    if (rr.width > 20 && rr.height > 20) visW = side * (rr.width / rr.height);
+  }
+  if (ents.length) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    ents.forEach(function (e) {
+      x0 = Math.min(x0, e.x); x1 = Math.max(x1, e.x);
+      y0 = Math.min(y0, e.y); y1 = Math.max(y1, e.y);
+    });
+    cx = (x0 + x1) / 2; cy = (y0 + y1) / 2;
+    if (x1 - x0 > visW * 1.9) cx = x0 + visW / 2 - 46;  // 很长的线性通路先给起点，并留出节点半径
+  }
+  return { x: cx - side / 2, y: cy - side / 2, w: side, h: side };
+}
+
 function initialVb() {
+  if (isMobileView()) { mobileFit = false; return mobileVb(); }
   // 手绘图是为「一屏看完」设计的，放大反而切边（标记写在数据里，新画的图自动生效）
   if (VIEW && (VIEW.handDrawn || ["overview", "global", "glycolysis", "tca", "urea",
       "oxphos", "fasq", "box", "ppp", "glyco", "purn", "porph"].indexOf(VIEW.id) >= 0)) {
@@ -1896,22 +2083,59 @@ function initialVb() {
 
 function applyVb() {
   const svg = $("#map");
+  const mobile = isMobileView();
+  const fullMobile = mobile && mobileFit;
   svg.setAttribute("viewBox", [vb.x, vb.y, vb.w, vb.h].join(" "));
+  // 手机聚焦取景：slice 让短边铺满；点 Fit 看全图时改用 meet
+  svg.setAttribute("preserveAspectRatio", mobile ? (fullMobile ? "xMidYMid meet" : "xMidYMid slice") : "xMidYMid meet");
   if (VIEW) svg.setAttribute("data-view", VIEW.id);
   const hint = $("#panHint");
-  if (hint) hint.style.display = (baseVB.w > 1200 && !panHintDone) ? "" : "none";
+  if (hint) {
+    hint.textContent = mobile ? "Drag to pan · pinch to zoom" : "scroll to zoom · drag to pan";
+    hint.style.display = ((mobile || baseVB.w > 1200) && !panHintDone) ? "" : "none";
+  }
   // 首帧 clientWidth 还是 0（没布局），这时若按 0 算会判成 far，整张图一个字都没有
   const cw = svg.clientWidth || svg.getBoundingClientRect().width || 0;
   if (cw > 0) {
     const px = cw / vb.w;
-    svg.setAttribute("data-zoom", px * 11 < 6 ? "far" : px * 11 < 8.5 ? "mid" : "near");
+    if (mobile) {
+      // 手机初始字号约 6px 有效，阈值单独放宽；缩得太远仍会进入 far 隐藏文字
+      svg.setAttribute("data-zoom", fullMobile || px * 11 < 4.2 ? "far" : "near");
+    } else {
+      svg.setAttribute("data-zoom", px * 11 < 6 ? "far" : px * 11 < 8.5 ? "mid" : "near");
+    }
   }
 }
 
 function resetZoom() {
+  if (isMobileView()) {
+    mobileFit = !mobileFit;                    // 手机：Fit 在「全图」和「聚焦」之间切换
+    vb = mobileFit ? { ...baseVB } : mobileVb();
+    applyVb();
+    return;
+  }
   vb = { ...baseVB };
   applyVb();
 }
+
+let _lastWinW = window.innerWidth;
+let _lastMobile = isMobileView();
+window.addEventListener("resize", function () {
+  // 跨过 900px 断点：整页重渲染，避免手机 Overview 列表留在桌面版上
+  if (isMobileView() !== _lastMobile) {
+    _lastMobile = isMobileView();
+    _lastWinW = window.innerWidth;
+    if (curView) render(curView);
+    return;
+  }
+  // 手机转屏 / 窗口大幅变化时重新取景；普通拉伸不打断用户当前缩放
+  if (Math.abs(window.innerWidth - _lastWinW) < 80) return;
+  _lastWinW = window.innerWidth;
+  if (curView && $("#map") && $("#map").style.display !== "none") {
+    vb = initialVb();
+    applyVb();
+  }
+});
 
 function svgPoint(ev) {
   const svg = $("#map");
@@ -1942,13 +2166,62 @@ $("#map").addEventListener("wheel", function (ev) {
 }, { passive: false });
 
 let drag = null;
+const pointers = new Map();
+let pinch = null;
+
+function pointerPair() {
+  const pts = Array.from(pointers.values());
+  return pts.length >= 2 ? [pts[0], pts[1]] : null;
+}
+function pairDist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y) || 1; }
+function pairMid(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+
 $("#map").addEventListener("pointerdown", function (ev) {
-  if (ev.button !== 0) return;
-  ev.preventDefault();                       // 别让浏览器开始选文字
+  if (ev.pointerType === "mouse" && ev.button !== 0) return;
+  ev.preventDefault();                       // 别让浏览器开始选文字 / 页面滚动
+  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+
+  if (isMobileView()) mobileFit = false;
+  if (pointers.size >= 2) {
+    const pr = pointerPair();
+    const mid0 = pairMid(pr[0], pr[1]);
+    pinch = { dist: pairDist(pr[0], pr[1]), vb: { ...vb },
+              anchor: svgPoint({ clientX: mid0.x, clientY: mid0.y }) };
+    drag = null;
+    suppressClick = true;
+    setTimeout(function () { suppressClick = false; }, 500);
+    $("#stage").classList.add("dragging");
+    dismissHint();
+    return;
+  }
+
   $("#stage").classList.add("dragging");
   drag = { x: ev.clientX, y: ev.clientY, vx: vb.x, vy: vb.y, moved: false };
 });
+
 $("#map").addEventListener("pointermove", function (ev) {
+  if (!pointers.has(ev.pointerId)) return;
+  pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+
+  if (pinch && pointers.size >= 2) {
+    const pr = pointerPair();
+    const dist = pairDist(pr[0], pr[1]);
+    let k = pinch.dist / dist;
+    // 和滚轮同一边界，防止缩到 0 或放大到不可控
+    const maxW = baseVB.w * 8, minW = baseVB.w * 0.06;
+    if (pinch.vb.w * k > maxW) k = maxW / pinch.vb.w;
+    if (pinch.vb.w * k < minW) k = minW / pinch.vb.w;
+    vb.w = pinch.vb.w * k;
+    vb.h = pinch.vb.h * k;
+    const r = $("#map").getBoundingClientRect();
+    const mid = pairMid(pr[0], pr[1]);
+    // 让双指中点下的那个世界坐标始终跟着手指走：缩放 + 双指平移同时成立
+    vb.x = pinch.anchor.x - ((mid.x - r.left) / Math.max(1, r.width)) * vb.w;
+    vb.y = pinch.anchor.y - ((mid.y - r.top) / Math.max(1, r.height)) * vb.h;
+    applyVb();
+    return;
+  }
+
   if (!drag) return;
   const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
   if (!drag.moved && Math.hypot(dx, dy) < 4) return;   // 小位移算点击，不算拖动
@@ -1960,6 +2233,7 @@ $("#map").addEventListener("pointermove", function (ev) {
   applyVb();
   $("#map").style.cursor = "grabbing";
 });
+
 let suppressClick = false;
 function endDrag() {
   if (drag && drag.moved) {
@@ -1970,8 +2244,29 @@ function endDrag() {
   const st = $("#stage"); if (st) st.classList.remove("dragging");
   $("#map").style.cursor = "";
 }
-$("#map").addEventListener("pointerup", endDrag);
-$("#map").addEventListener("pointerleave", endDrag);
+
+function releasePointer(ev) {
+  if (!pointers.has(ev.pointerId)) return;
+  pointers.delete(ev.pointerId);
+  if (pointers.size < 2) pinch = null;
+  if (pointers.size === 0) {
+    endDrag();
+  } else if (pointers.size === 1) {
+    // 双指松开一根后，剩下那根可以继续拖动；这期间不允许触发点击
+    const p = Array.from(pointers.values())[0];
+    drag = { x: p.x, y: p.y, vx: vb.x, vy: vb.y, moved: true };
+    suppressClick = true;
+    setTimeout(function () { suppressClick = false; }, 400);
+  }
+}
+$("#map").addEventListener("pointerup", releasePointer);
+$("#map").addEventListener("pointercancel", releasePointer);
+$("#map").addEventListener("pointerleave", function (ev) {
+  if (ev.pointerType !== "mouse") return;
+  pointers.delete(ev.pointerId);
+  pinch = null;
+  endDrag();
+});
 // capture 阶段拦截拖拽结束后浏览器补发的 click，避免误开详情卡/下钻
 $("#map").addEventListener("click", function (ev) {
   if (!suppressClick) return;
@@ -1979,8 +2274,27 @@ $("#map").addEventListener("click", function (ev) {
   ev.stopPropagation();
   ev.preventDefault();
 }, true);
-
 $("#btnFit").onclick = resetZoom;
+
+/* 手机端：详情卡从右侧栏变成底部抽屉，点实体才拉起，桌面端完全不受影响 */
+function sideOpen(open) {
+  if (!isMobileView()) return;
+  const side = $("#side");
+  if (!side) return;
+  side.classList.toggle("mobile-open", !!open);
+  const info = $("#mobileInfo");
+  if (info) info.style.visibility = open ? "hidden" : "";
+  if (open) side.scrollTop = 0;
+}
+const _panelClose = $("#panelClose");
+if (_panelClose) _panelClose.onclick = function () { sideOpen(false); };
+const _mobileInfo = $("#mobileInfo");
+if (_mobileInfo) _mobileInfo.onclick = function () {
+  const side = $("#side");
+  if (side && side.classList.contains("mobile-open")) { sideOpen(false); return; }
+  showDetail(null);
+  sideOpen(true);
+};
 
 /* ------------------------------------------------------------- 聚焦 */
 function focus(id) {
@@ -2002,13 +2316,16 @@ function clearFocus() {
 /* ------------------------------------------------------------- 详情面板 */
 function showDetail(baseId, instId) {
   const side = $("#sideBody");
-  if (!baseId) { side.innerHTML = homeHTML(); bindHome(); return; }
+  const shell = $("#side");
+  if (shell) shell.classList.toggle("detail", !!baseId);
+  if (!baseId) { side.innerHTML = homeHTML(); bindHome(); sideOpen(false); return; }
   const def = DATA.entities[baseId];
-  if (!def) { side.innerHTML = homeHTML(); bindHome(); return; }
+  if (!def) { side.innerHTML = homeHTML(); bindHome(); sideOpen(false); return; }
 
   if (def.kind === "metabolite") side.innerHTML = metaboliteHTML(baseId, def, instId);
   else if (def.kind === "enzyme") side.innerHTML = enzymeHTML(baseId, def);
   else side.innerHTML = pathwayHTML(baseId, def);
+  sideOpen(true);
 
   side.querySelectorAll(".part-row").forEach(function (b) {
     b.onclick = function () {
@@ -2623,6 +2940,7 @@ function quizShuffle(a) {
   return a;
 }
 function closeQuiz() {
+  const st = $("#stage"); if (st) st.classList.remove("quiz-open");
   const w = $("#quizWrap"); if (w) w.style.display = "none";
   const b = $("#btnQuiz"); if (b) b.classList.remove("on");
   quizMode = false;
@@ -2630,12 +2948,15 @@ function closeQuiz() {
 }
 function startLabelDrill() {
   closeQuiz();
+  sideOpen(false);
   quizMode = true;
   const b = $("#btnQuiz"); if (b) b.classList.add("on");
   const m = $("#map"); if (m) m.classList.add("quiz");
   $$("#map g.ent").forEach(function (g) { g.classList.remove("revealed"); });
 }
 function startQuiz(n) {
+  sideOpen(false);
+  const st = $("#stage"); if (st) st.classList.add("quiz-open");
   quizMode = false;
   const m = $("#map"); if (m) m.classList.remove("quiz");
   QUIZ.list = quizShuffle(QUIZ_BANK.slice()).slice(0, n || 5);
@@ -3860,6 +4181,9 @@ function exportGuard() {
 /** 清掉屏幕上的临时交互态，并强制用 near 档导出：
  *  data-zoom="far" 会让 SVG 内部 CSS 把标签/酶框永久隐藏。 */
 function cleanExportClone(clone) {
+  // 导出永远是整张图，不导出手机上的临时取景/缩放
+  clone.setAttribute("viewBox", [baseVB.x, baseVB.y, baseVB.w, baseVB.h].join(" "));
+  clone.setAttribute("preserveAspectRatio", "xMidYMid meet");
   $$(".dim", clone).forEach(e => e.classList.remove("dim"));
   $$(".revealed", clone).forEach(e => e.classList.remove("revealed"));
   $$(".flash", clone).forEach(e => e.classList.remove("flash"));
@@ -3877,8 +4201,8 @@ function exportPNG() {
   svg.setAttribute("height", viewerHeight);
   // 背景色补上，否则 PNG 是透明的一坨
   const bg = document.createElementNS(NS, "rect");
-  bg.setAttribute("x", vb.x); bg.setAttribute("y", vb.y);
-  bg.setAttribute("width", vb.w); bg.setAttribute("height", vb.h);
+  bg.setAttribute("x", baseVB.x); bg.setAttribute("y", baseVB.y);
+  bg.setAttribute("width", baseVB.w); bg.setAttribute("height", baseVB.h);
   bg.setAttribute("fill", "#070b14");
   svg.insertBefore(bg, svg.firstChild);
 
@@ -3909,8 +4233,8 @@ function exportSVG() {
   if (!exportGuard()) return;
   const src = $("#map");
   const clone = cleanExportClone(src.cloneNode(true));
-  clone.setAttribute("width", vb.w);
-  clone.setAttribute("height", vb.h);
+  clone.setAttribute("width", baseVB.w);
+  clone.setAttribute("height", baseVB.h);
   inlineCSSintoSVG(clone);
   const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(clone);
   download(xml, `代谢网络-${ViewFileName()}.svg`, "image/svg+xml");
