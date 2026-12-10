@@ -12,3 +12,7 @@ explorer, comparison view and the 80-question self-test.
 Source code and course materials are kept separately and are not part of this
 public demo repository. This page is shared for course review only; please do
 not redistribute the course-derived content.
+
+On phones the layout switches automatically: the map goes full-screen, the detail
+card becomes a bottom sheet, and Overview becomes a scrollable list of the 13
+pathway blocks. Drag with one finger to pan; pinch with two to zoom.
