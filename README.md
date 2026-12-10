@@ -14,5 +14,4 @@ public demo repository. This page is shared for course review only; please do
 not redistribute the course-derived content.
 
 On phones the layout switches automatically: the map goes full-screen, the detail
-card becomes a bottom sheet, and Overview reflows the 13 pathway blocks into a portrait
-two-column graph, keeping every inter-pathway flow line and hub label. Drag with one finger to pan; pinch with two to zoom.
+card becomes a bottom sheet, and Overview reflows the 13 pathway blocks into a portrait two-column graph with larger labels, keeping every inter-pathway flow line. Tap a line to see its hub metabolite in a bottom toast. Drag with one finger to pan; pinch with two to zoom.
