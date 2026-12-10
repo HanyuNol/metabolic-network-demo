@@ -379,9 +379,11 @@
     .rt-head h2{font-size:17px}
 
     #matrixWrap .mx-sub::after{content:" · swipe sideways for all signals";color:#4f6b96}
-    /* 手机没有 hover：总览里的枢纽标签直接显示，否则只剩线、看不出连的是什么 */
-    svg[data-view="overview"] .via,
-    svg[data-view="overview"] .via-bg{opacity:1}
+    /* 手机总览：块名字号放大；枢纽标签改成点连线弹出，避免 16 个标签互相压 */
+    svg[data-view="overview"] .pathname{font-size:13.5px}
+    svg[data-view="overview"] .pathshort{font-size:10.5px}
+    g.fl.picked .edge.flow{opacity:1;stroke-width:3.6}
+    .flow-toast{bottom:76px;max-width:86vw;font-size:13px;line-height:1.45}
     #stage.is-overview #panHint{display:none!important}
   }
   @media (max-width:360px){
@@ -469,6 +471,8 @@
         .edge.reaction{stroke:#44618f;stroke-width:1.8}
         .edge.bypass{stroke:#a78bfa;stroke-width:2;stroke-dasharray:5 5}
         .edge.flow{stroke:#8b6cf0;stroke-width:2.6;opacity:.5}
+        .flow-hit{fill:none;stroke:transparent;stroke-width:24;pointer-events:stroke;cursor:pointer}
+        .ov-tap-hint{fill:#6e82a6;font-size:10px;letter-spacing:.02em}
         .edge-flow{fill:none;stroke:#4b8ef7;stroke-width:2.4;stroke-linecap:round;
           stroke-dasharray:7 16;opacity:.75;animation:flow 1.6s linear infinite}
         @keyframes flow{to{stroke-dashoffset:-23}}
@@ -1173,15 +1177,15 @@ const OV_BLOCK = { gly:"glycolysis", glycogen:"glyco", ppp:"ppp", tca:"tca",
 /* 手机总览不是卡片列表，而是一张「竖屏双列」的同一张图：
  * 13 个通路块重排，但 flow 连线和 via 标签照旧由引擎画出来。
  * 540×970 的宽高比接近 390×700 的竖屏，整张图可以一屏放下。 */
-const MOBILE_OVERVIEW_BOX = [0, 0, 540, 970];
+const MOBILE_OVERVIEW_BOX = [0, 0, 400, 720];
 const MOBILE_OVERVIEW_LAYOUT = {
-  glycero: [140, 70],  fas:    [400, 70],
-  glycogen:[140, 215], box:    [400, 215],
-  gly:     [140, 360], ketone: [400, 360],
-  ppp:     [140, 505], tca:    [400, 505],
-  aa:      [140, 650], oxphos: [400, 650],
-  urea:    [140, 795], nt:     [400, 795],
-  photo:   [270, 915]
+  glycero: [100, 60],  fas:    [300, 60],
+  glycogen:[100, 160], box:    [300, 160],
+  gly:     [100, 260], ketone: [300, 260],
+  ppp:     [100, 360], tca:    [300, 360],
+  aa:      [100, 460], oxphos: [300, 460],
+  urea:    [100, 560], nt:     [300, 560],
+  photo:   [200, 660]
 };
 
 function viewPresence(viewId) {
@@ -1577,6 +1581,13 @@ function render(viewId) {
     return { x: p.x + (off ? off[0] : 0), y: p.y + (off ? off[1] : 0) };
   }
 
+  if (VIEW.id === "overview" && isMobileView()) {
+    const hintG = $("#l-region");
+    if (hintG) hintG.appendChild(mk("text", {
+      class: "ov-tap-hint", x: 10, y: 18
+    }, "Tap a line for its hub"));
+  }
+
   // --- 连线（先画，压在实体下面） ---
   const cofBoxes = [];
   const cofHits = function (b) {
@@ -1682,12 +1693,20 @@ function render(viewId) {
       const gf = mk("g", { class: "fl" });
       gf._link = L;
       const isCross = L.id.indexOf("gx_") === 0;
+      // 透明宽描边：手机上点连线比点 2.6px 的线容易得多
+      gf.appendChild(mk("path", { class: "flow-hit", d: d }));
       gf.appendChild(mk("path", {
         class: "edge flow" + (isCross ? " xr" : ""), d,
         "marker-end": "url(#ah-flow)"
       }));
+      gf.addEventListener("click", function (ev) {
+        if (VIEW.id !== "overview" || !isMobileView()) return;
+        ev.stopPropagation();
+        showFlowToast(L, gf);
+      });
       const off = L.loff || [0, 0];
-      const w = txtW(L.via, 10.5) + 14;
+      const viaFs = ovLabelMode ? 11.5 : 10.5;
+      const w = txtW(L.via, viaFs) + 14;
       const mid = ovLabelMode
         ? ovLabelPoint(a, b, L.bend || 0, off, w)
         : (function () { const m0 = curveMid(a, b, L.bend || 0); return { x: m0.x + off[0], y: m0.y + off[1] }; })();
@@ -1876,7 +1895,7 @@ function render(viewId) {
       g.appendChild(mk("text", { class: "enztx", x: e.x, y: e.y }, e.def.label));
     } else if (e.shape === "pathway") {
       // 宽度按名字算：英文名比中文长得多，写死 132 会溢出
-      const w = Math.max(132, Math.min(248, txtW(e.def.label, 11.5) + 26));
+      const w = pathBoxW(e);
       const h = 54;
       g.appendChild(mk("rect", { class: "pathbg", x: e.x - w / 2, y: e.y - h / 2, width: w, height: h, rx: 12,
         style: col ? ("stroke:" + col + ";fill:" + col + "22") : "" }));
@@ -1966,10 +1985,17 @@ function render(viewId) {
 
 /* ------------------------------------------------------------- 路径几何 */
 /** 通路块是宽矩形，用圆近似会让连线端点落进框内、把箭头埋掉 */
+function pathBoxW(e) {
+  const mobileOv = VIEW && VIEW.id === "overview" && isMobileView();
+  const fs = mobileOv ? 13.5 : 11.5;
+  const cap = mobileOv ? 190 : 248;
+  const min = mobileOv ? 100 : 132;
+  return Math.max(min, Math.min(cap, txtW(e.def.label, fs) + 26));
+}
+
 function boxHalf(e) {
   if (e.shape !== "pathway") return null;
-  const w = Math.max(132, Math.min(248, txtW(e.def.label, 11.5) + 26));
-  return { hw: w / 2, hh: 27 };
+  return { hw: pathBoxW(e) / 2, hh: 27 };
 }
 
 /** 从实体中心沿 (ux,uy) 走到边界的距离 */
@@ -2344,6 +2370,19 @@ function clearFocus() {
   $$("#l-entity .ent").forEach(el => el.classList.remove("dim"));
   $$("#map .edge").forEach(p => p.classList.remove("dim"));
   $$("#l-flow g.fl").forEach(g => g.classList.remove("lit"));
+}
+
+/* 手机总览：点一条 flow，用底部提示条报出「从哪到哪、经过什么枢纽」 */
+function showFlowToast(L, gf) {
+  document.querySelectorAll(".flow-toast").forEach(function (x) { x.remove(); });
+  $$("#l-flow g.fl").forEach(function (x) { x.classList.remove("picked"); });
+  if (gf) gf.classList.add("picked");
+  const a = DATA.entities[L.from], b = DATA.entities[L.to];
+  const t = document.createElement("div");
+  t.className = "toast flow-toast";
+  t.textContent = (a ? a.label : L.from) + " → " + (b ? b.label : L.to) + " · via " + L.via;
+  document.body.appendChild(t);
+  setTimeout(function () { t.remove(); }, 3200);
 }
 
 /* ------------------------------------------------------------- 详情面板 */
