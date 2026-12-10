@@ -378,30 +378,11 @@
     .qz-actions .btn{padding:7px 10px;font-size:12px}
     .rt-head h2{font-size:17px}
 
-    /* Overview 在手机上改成纵向卡片列表 */
-    #mobileOverview{display:none}
-    #mobileOverview{position:absolute;inset:4px 4px 0;z-index:12;overflow-y:auto;
-      padding:8px 8px 96px;background:#081120;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-    .mo-head{padding:4px 6px 10px;display:flex;flex-direction:column;gap:3px}
-    .mo-head b{font-size:15px;color:#e5eefc;font-weight:600}
-    .mo-head span{font-size:11px;color:#7f90ad;line-height:1.45}
-    .mo-list{display:flex;flex-direction:column;gap:7px}
-    .mo-card{display:flex;align-items:center;gap:10px;width:100%;min-width:0;text-align:left;
-      background:#0e1a2e;border:1px solid #1f3353;border-radius:12px;padding:10px 10px;
-      color:#dbe8ff;font-family:inherit;position:relative}
-    .mo-card:active{background:#14243d}
-    .mo-card.absent{opacity:.45}
-    .mo-dot{width:7px;height:38px;border-radius:4px;background:var(--c);flex:none}
-    .mo-txt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
-    .mo-k{font-size:9px;letter-spacing:.10em;color:var(--c);font-weight:600}
-    .mo-t{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .mo-s{display:block;max-width:100%;font-size:10.5px;color:#8092b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .mo-go{font-size:20px;color:#4f6b96;flex:none;line-height:1}
-    #stage.ov-mobile #panHint{display:none!important}
     #matrixWrap .mx-sub::after{content:" · swipe sideways for all signals";color:#4f6b96}
-  }
-  @media (min-width:600px) and (max-width:900px){
-    .mo-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:start}
+    /* 手机没有 hover：总览里的枢纽标签直接显示，否则只剩线、看不出连的是什么 */
+    svg[data-view="overview"] .via,
+    svg[data-view="overview"] .via-bg{opacity:1}
+    #stage.is-overview #panHint{display:none!important}
   }
   @media (max-width:360px){
     #viewTabs button{font-size:10px;padding:3px 5px}
@@ -1189,6 +1170,20 @@ const OV_BLOCK = { gly:"glycolysis", glycogen:"glyco", ppp:"ppp", tca:"tca",
                    oxphos:"oxphos", fas:"fas", box:"box", ketone:"ketone",
                    glycero:"glycero", aa:"aacat", urea:"urea", nt:"purn", photo:"photo" };
 
+/* 手机总览不是卡片列表，而是一张「竖屏双列」的同一张图：
+ * 13 个通路块重排，但 flow 连线和 via 标签照旧由引擎画出来。
+ * 540×970 的宽高比接近 390×700 的竖屏，整张图可以一屏放下。 */
+const MOBILE_OVERVIEW_BOX = [0, 0, 540, 970];
+const MOBILE_OVERVIEW_LAYOUT = {
+  glycero: [140, 70],  fas:    [400, 70],
+  glycogen:[140, 215], box:    [400, 215],
+  gly:     [140, 360], ketone: [400, 360],
+  ppp:     [140, 505], tca:    [400, 505],
+  aa:      [140, 650], oxphos: [400, 650],
+  urea:    [140, 795], nt:     [400, 795],
+  photo:   [270, 915]
+};
+
 function viewPresence(viewId) {
   const C = ctxData();
   if (!C) return { ok: true };
@@ -1390,10 +1385,8 @@ function render(viewId) {
   // 否则它会压住 Compare / Route / Regulation（那几个分支不会走到下面的隐藏逻辑）。
   const exCtx = $("#ctxAbsent");
   if (exCtx) exCtx.style.display = "none";
-  const mo0 = $("#mobileOverview");
-  if (mo0) mo0.style.display = "none";
   const st0 = $("#stage");
-  if (st0) { st0.classList.remove("ov-mobile"); st0.classList.remove("quiz-open"); }
+  if (st0) st0.classList.remove("quiz-open");
 
   const mapEl = $("#map"), wrap = $("#matrixWrap"), rtWrap = $("#routeWrap"), cmWrap = $("#compareWrap");
 
@@ -1444,6 +1437,9 @@ function render(viewId) {
   mapEl.style.display = "";
 
   VIEW = DATA.views.find(v => v.id === viewId);
+  if (VIEW.id === "overview" && isMobileView()) {
+    VIEW = Object.assign({}, VIEW, { box: MOBILE_OVERVIEW_BOX, layout: MOBILE_OVERVIEW_LAYOUT });
+  }
 
   // 当前上下文下这条通路存不存在？不存在就直接给说明，不画空图
   const pres = viewPresence(viewId);
@@ -1543,6 +1539,42 @@ function render(viewId) {
       if (L.kind !== "regulation") continue;
       (regsByEnzyme[L.to] || (regsByEnzyme[L.to] = [])).push(L);
     }
+  }
+
+  // 手机总览：枢纽标签常显，但不能压在通路块上。
+  // 沿曲线找第一个空位（避开 13 个块和已经放下的标签）。
+  const ovLabelMode = VIEW.id === "overview" && isMobileView();
+  const ovRects = [], ovLabelBoxes = [];
+  if (ovLabelMode) {
+    RESOLVED.entities.forEach(function (e) {
+      if (e.shape !== "pathway") return;
+      const h = boxHalf(e);
+      if (!h) return;
+      ovRects.push({ l: e.x - h.hw - 7, r: e.x + h.hw + 7,
+                     t: e.y - h.hh - 7, b: e.y + h.hh + 7 });
+    });
+  }
+  function ovLabelPoint(a, b, bend, off, w) {
+    const ts = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.12, 0.88];
+    const dx = b.x - a.x, dy = b.y - a.y, dd = Math.hypot(dx, dy) || 1;
+    const nx = -dy / dd, ny = dx / dd;
+    const shifts = [0, 16, -16, 30, -30, 44, -44];
+    for (let i = 0; i < ts.length; i++) {
+      const p = curvePointAt(a, b, bend, ts[i]);
+      for (let k = 0; k < shifts.length; k++) {
+        const q = { x: p.x + (off ? off[0] : 0) + nx * shifts[k],
+                    y: p.y + (off ? off[1] : 0) + ny * shifts[k] };
+        const box = { l: q.x - w / 2 - 4, r: q.x + w / 2 + 4, t: q.y - 11, b: q.y + 11 };
+        const hit = ovRects.some(function (r) {
+          return !(box.r < r.l || box.l > r.r || box.b < r.t || box.t > r.b);
+        }) || ovLabelBoxes.some(function (r) {
+          return !(box.r < r.l || box.l > r.r || box.b < r.t || box.t > r.b);
+        });
+        if (!hit) { ovLabelBoxes.push(box); return q; }
+      }
+    }
+    const p = curvePointAt(a, b, bend, 0.5);
+    return { x: p.x + (off ? off[0] : 0), y: p.y + (off ? off[1] : 0) };
   }
 
   // --- 连线（先画，压在实体下面） ---
@@ -1654,14 +1686,54 @@ function render(viewId) {
         class: "edge flow" + (isCross ? " xr" : ""), d,
         "marker-end": "url(#ah-flow)"
       }));
-      const m0 = curveMid(a, b, L.bend || 0);
       const off = L.loff || [0, 0];
-      const mid = { x: m0.x + off[0], y: m0.y + off[1] };
       const w = txtW(L.via, 10.5) + 14;
+      const mid = ovLabelMode
+        ? ovLabelPoint(a, b, L.bend || 0, off, w)
+        : (function () { const m0 = curveMid(a, b, L.bend || 0); return { x: m0.x + off[0], y: m0.y + off[1] }; })();
       gf.appendChild(mk("rect", { class: "via-bg", x: mid.x - w / 2, y: mid.y - 9, width: w, height: 18, rx: 9 }));
       gf.appendChild(mk("text", { class: "via", x: mid.x, y: mid.y }, L.via));
       gF.appendChild(gf);
     }
+  }
+
+  // 手机总览标签后处理：如果仍和块/别的标签相撞，就近挪到空位。
+  if (ovLabelMode) {
+    const placed = [];
+    
+    gF.querySelectorAll("g.fl").forEach(function (gf) {
+      const tx = gf.querySelector(".via"), bg = gf.querySelector(".via-bg");
+      if (!tx || !bg) return;
+      const w = +bg.getAttribute("width");
+      let x = +tx.getAttribute("x"), y = +tx.getAttribute("y");
+      function boxAt(px, py) {
+        return { l: px - w / 2 - 4, r: px + w / 2 + 4, t: py - 11, b: py + 11 };
+      }
+      function hits(b) {
+        return ovRects.some(function (r) {
+          return !(b.r < r.l || b.l > r.r || b.b < r.t || b.t > r.b);
+        }) || placed.some(function (r) {
+          return !(b.r <= r.l || b.l >= r.r || b.b <= r.t || b.t >= r.b);
+        });
+      }
+      if (hits(boxAt(x, y))) {
+        const dxs = [0, 10, -10, 20, -20, 32, -32, 46, -46, 62, -62, 78, -78, 94, -94];
+        const dys = [0, 22, -22, 44, -44, 66, -66];
+        let done = false;
+        for (let di = 0; di < dys.length && !done; di++) {
+          for (let dj = 0; dj < dxs.length && !done; dj++) {
+            const nx = x + dxs[dj], ny = y + dys[di];
+            if (!hits(boxAt(nx, ny))) {
+              tx.setAttribute("x", nx); tx.setAttribute("y", ny);
+              bg.setAttribute("x", nx - w / 2);
+              bg.setAttribute("y", ny - 9);
+              x = nx; y = ny; done = true;
+            }
+          }
+        }
+      }
+      placed.push(boxAt(x, y));
+    });
   }
 
   // --- 实体 ---
@@ -1883,15 +1955,6 @@ function render(viewId) {
     gE.appendChild(g);
   }
 
-  // 手机上的 Overview：把 13 个通路块排成可滚动的卡片列表，
-  // 比把 1140px 宽的总图硬塞进 390px 屏幕可读得多。
-  if (VIEW.id === "overview" && isMobileView()) {
-    renderMobileOverview();
-    mapEl.style.display = "none";
-    $("#stage").classList.add("ov-mobile");
-    const hint0 = $("#panHint"); if (hint0) hint0.style.display = "none";
-  }
-
   // 等一帧，按真实尺寸重新判一次缩放档位
   requestAnimationFrame(function () { applyVb(); });
 
@@ -1899,47 +1962,6 @@ function render(viewId) {
   renderLegend();
   updateLegend();
   showDetail(null);
-}
-
-/* ------------------------------------------------------------- 手机上可滚动的 Overview 列表 */
-const MOBILE_OV_ORDER = ["glycero", "fas", "box", "ketone", "glycogen", "gly", "tca",
-  "oxphos", "ppp", "aa", "urea", "nt", "photo"];
-
-function renderMobileOverview() {
-  let box = $("#mobileOverview");
-  if (!box) {
-    box = document.createElement("div");
-    box.id = "mobileOverview";
-    $("#stage").appendChild(box);
-  }
-  const cards = MOBILE_OV_ORDER.map(function (key) {
-    const d = DATA.entities[key] || {};
-    const vid = OV_BLOCK[key];
-    const v = DATA.views.find(function (x) { return x.id === vid; });
-    const pres = vid ? viewPresence(vid) : { ok: true };
-    const col = PATH_COLORS[key] || "#60a5fa";
-    const sub = v ? (v.subtitle || "") : "";
-    return '<button class="mo-card' + (pres.ok ? "" : " absent") + '" data-view="' + (vid || "") + '"' +
-      ' style="--c:' + col + '">' +
-      '<span class="mo-dot"></span>' +
-      '<span class="mo-txt"><span class="mo-k">' + (d.short || "") + '</span>' +
-      '<span class="mo-t">' + (d.label || key) + '</span>' +
-      '<span class="mo-s">' + (pres.ok ? sub : (pres.why || "Not present in this context")) + '</span></span>' +
-      '<span class="mo-go">›</span></button>';
-  }).join("");
-  box.innerHTML = '<div class="mo-head"><b>13 pathway blocks</b>' +
-    '<span>Tap a block to open its map. Inside a map: drag to pan, pinch to zoom.</span></div>' +
-    '<div class="mo-list">' + cards + '</div>';
-  box.style.display = "block";
-  box.querySelectorAll(".mo-card").forEach(function (b) {
-    b.onclick = function () {
-      const vid = b.getAttribute("data-view");
-      if (!vid) return;
-      userColorMode = null;
-      render(vid);
-      syncViewSelect(vid);
-    };
-  });
 }
 
 /* ------------------------------------------------------------- 路径几何 */
@@ -2000,12 +2022,17 @@ function curvePath(a, b, bend) {
 }
 
 function curveMid(a, b, bend) {
+  return curvePointAt(a, b, bend, 0.5);
+}
+function curvePointAt(a, b, bend, t) {
   const p = edgePoints(a, b, 0);
   const mx = (p.x1 + p.x2) / 2, my = (p.y1 + p.y2) / 2;
   const dx = p.x2 - p.x1, dy = p.y2 - p.y1, d = Math.hypot(dx, dy) || 1;
   const nx = -dy / d, ny = dx / d;
-  // 二次贝塞尔的 t=0.5 点
-  return { x: (p.x1 + 2 * (mx + nx * bend) + p.x2) / 4, y: (p.y1 + 2 * (my + ny * bend) + p.y2) / 4 };
+  const cx = mx + nx * bend, cy = my + ny * bend;
+  const u = 1 - t;
+  return { x: u * u * p.x1 + 2 * u * t * cx + t * t * p.x2,
+           y: u * u * p.y1 + 2 * u * t * cy + t * t * p.y2 };
 }
 
 /* ------------------------------------------------------------- 缩放 / 平移 */
@@ -2053,7 +2080,11 @@ function mobileVb() {
 }
 
 function initialVb() {
-  if (isMobileView()) { mobileFit = false; return mobileVb(); }
+  if (isMobileView()) {
+    mobileFit = false;
+    if (VIEW && VIEW.id === "overview") return { ...baseVB };
+    return mobileVb();
+  }
   // 手绘图是为「一屏看完」设计的，放大反而切边（标记写在数据里，新画的图自动生效）
   if (VIEW && (VIEW.handDrawn || ["overview", "global", "glycolysis", "tca", "urea",
       "oxphos", "fasq", "box", "ppp", "glyco", "purn", "porph"].indexOf(VIEW.id) >= 0)) {
@@ -2084,10 +2115,11 @@ function initialVb() {
 function applyVb() {
   const svg = $("#map");
   const mobile = isMobileView();
+  const overviewMobile = mobile && VIEW && VIEW.id === "overview";
   const fullMobile = mobile && mobileFit;
   svg.setAttribute("viewBox", [vb.x, vb.y, vb.w, vb.h].join(" "));
-  // 手机聚焦取景：slice 让短边铺满；点 Fit 看全图时改用 meet
-  svg.setAttribute("preserveAspectRatio", mobile ? (fullMobile ? "xMidYMid meet" : "xMidYMid slice") : "xMidYMid meet");
+  // 手机聚焦取景：slice 让短边铺满；Overview 和 Fit 全图模式改用 meet
+  svg.setAttribute("preserveAspectRatio", mobile ? ((fullMobile || overviewMobile) ? "xMidYMid meet" : "xMidYMid slice") : "xMidYMid meet");
   if (VIEW) svg.setAttribute("data-view", VIEW.id);
   const hint = $("#panHint");
   if (hint) {
@@ -2109,6 +2141,7 @@ function applyVb() {
 
 function resetZoom() {
   if (isMobileView()) {
+    if (VIEW && VIEW.id === "overview") { vb = { ...baseVB }; applyVb(); return; }
     mobileFit = !mobileFit;                    // 手机：Fit 在「全图」和「聚焦」之间切换
     vb = mobileFit ? { ...baseVB } : mobileVb();
     applyVb();
